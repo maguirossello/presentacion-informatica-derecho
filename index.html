@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Artifex c. Hancom</title>
+<style>
+:root{
+  --bg:#0a1524; --bg2:#0c1a2e; --ink:#eaf1fb; --mut:#93a6c0;
+  --green:#25c26e; --blue:#4f96e6; --red:#e35d6f; --gold:#e2b53c;
+  --line:rgba(255,255,255,.10); --card:rgba(255,255,255,.055);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);overflow:hidden}
+/* --- background: blueprint grid + cool glow + vignette (no color blob) --- */
+.gridbg{position:fixed;inset:-2px;z-index:0;pointer-events:none;
+  background-image:linear-gradient(rgba(120,160,220,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(120,160,220,.06) 1px,transparent 1px);
+  background-size:56px 56px;
+  -webkit-mask-image:radial-gradient(ellipse 85% 75% at 50% 42%,#000 38%,transparent 92%);
+  mask-image:radial-gradient(ellipse 85% 75% at 50% 42%,#000 38%,transparent 92%);
+  animation:drift 60s linear infinite}
+@keyframes drift{from{background-position:0 0}to{background-position:56px 56px}}
+.glow{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(55% 40% at 50% -6%,rgba(79,150,230,.16),transparent 70%),radial-gradient(50% 45% at 100% 108%,rgba(37,194,110,.08),transparent 70%)}
+.vig{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(120% 120% at 50% 50%,transparent 55%,rgba(0,0,0,.45) 100%)}
+.deck{position:fixed;inset:0;z-index:2}
+.slide{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:6vh 8vw;opacity:0;visibility:hidden;transform:scale(.99);transition:opacity .5s ease,transform .5s ease}
+.slide.active{opacity:1;visibility:visible;transform:none}
+.eyebrow{font-size:clamp(11px,1.1vw,15px);letter-spacing:.3em;text-transform:uppercase;color:var(--green);font-weight:700;margin-bottom:1.4vh}
+h1{font-size:clamp(30px,6.2vw,78px);line-height:1.02;font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(23px,4vw,50px);line-height:1.07;font-weight:800;letter-spacing:-.01em}
+.lead{font-size:clamp(16px,1.95vw,25px);color:var(--mut);line-height:1.5;max-width:60ch;margin-top:2.4vh}
+.hi{color:var(--green)} .hb{color:var(--blue)} .hr{color:var(--red)} .hg{color:var(--gold)} .wk{color:var(--ink)}
+.chip{display:inline-flex;align-items:center;gap:.5em;padding:.5em 1em;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:clamp(12px,1.25vw,16px);font-weight:600}
+.badge{position:absolute;top:5vh;right:8vw;padding:.55em 1.2em;border-radius:999px;font-weight:800;letter-spacing:.1em;font-size:clamp(11px,1.1vw,14px);color:#06121f}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:clamp(14px,2.2vw,30px);margin-top:3.2vh}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,2.2vw,28px);backdrop-filter:blur(3px)}
+.card h3{font-size:clamp(16px,1.85vw,24px);font-weight:800;margin-bottom:.45em;display:flex;align-items:center;gap:.5em}
+.card p{color:var(--mut);font-size:clamp(12.5px,1.3vw,17px);line-height:1.42}
+.ico{width:clamp(40px,4.4vw,58px);height:clamp(40px,4.4vw,58px);border-radius:14px;display:grid;place-items:center;flex:0 0 auto;box-shadow:0 8px 22px rgba(0,0,0,.3)}
+.ico svg{width:56%;height:56%;stroke-width:2.1;fill:none;stroke:#06121f}
+.dot{background:linear-gradient(140deg,#2fd47a,#159a54)} .db{background:linear-gradient(140deg,#5fa2ec,#3477c9)} .dr{background:linear-gradient(140deg,#ef6b7c,#cf4557)} .dgd{background:linear-gradient(140deg,#f0c353,#d09a1e)} .dn{background:linear-gradient(140deg,#4a5a72,#33415a)}
+.dn svg{stroke:#eaf1fb}
+.q{font-size:clamp(21px,3vw,40px);font-weight:800;line-height:1.15;letter-spacing:-.01em}
+.small{color:var(--mut);font-size:clamp(12.5px,1.35vw,17px)}
+.bar{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--green),var(--blue));width:0;transition:width .45s ease;z-index:20}
+.counter{position:fixed;bottom:3vh;right:3vw;color:var(--mut);font-size:12px;letter-spacing:.14em;z-index:20;font-variant-numeric:tabular-nums}
+.hint{position:fixed;bottom:3vh;left:3vw;color:var(--mut);font-size:11px;letter-spacing:.06em;z-index:20;opacity:.6}
+.nav{position:fixed;bottom:2.4vh;left:50%;transform:translateX(-50%);display:flex;gap:7px;z-index:20;flex-wrap:wrap;max-width:70vw;justify-content:center}
+.nav button{width:9px;height:9px;border-radius:50%;border:none;background:rgba(255,255,255,.22);cursor:pointer;padding:0;transition:.25s}
+.nav button.on{background:var(--green);transform:scale(1.4)}
+.anim{opacity:0;transform:translateY(24px)}
+.slide.active .anim{animation:rise .6s cubic-bezier(.2,.75,.2,1) both;animation-delay:var(--d,0s)}
+@keyframes rise{to{opacity:1;transform:none}}
+.slide.active .pop{animation:pop .58s cubic-bezier(.2,.9,.2,1.2) both;animation-delay:var(--d,0s)}
+@keyframes pop{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:none}}
+.slide.active .grow{animation:grow 1s ease .35s both}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.flow{display:flex;align-items:center;gap:clamp(9px,1.4vw,20px);flex-wrap:wrap;margin-top:3.6vh}
+.node{flex:1;min-width:170px;text-align:center}
+.arrow{color:var(--blue);font-size:clamp(22px,3vw,40px);font-weight:800}
+.spectrum{height:22px;border-radius:999px;margin:4.6vh 0 2vh;background:linear-gradient(90deg,#25c26e,#7cc36a 34%,#4f96e6 64%,#7b5cff);transform-origin:left;box-shadow:0 10px 30px rgba(79,150,230,.22)}
+.marks{display:flex;justify-content:space-between;color:var(--mut);font-size:clamp(12px,1.25vw,16px);font-weight:600}
+.mark b{color:var(--ink)}
+.tl{display:flex;align-items:flex-start;margin-top:4.6vh}
+.tl .step{flex:1;position:relative;padding-top:36px;text-align:center}
+.tl .step::before{content:"";position:absolute;top:10px;left:0;right:0;height:3px;background:var(--line)}
+.tl .step:first-child::before{left:50%} .tl .step:last-child::before{right:50%}
+.tl .bu{position:absolute;top:2px;left:50%;transform:translateX(-50%);width:20px;height:20px;border-radius:50%;background:var(--bg);border:3px solid var(--green);box-shadow:0 0 0 4px rgba(37,194,110,.12)}
+.tl .d{font-weight:800;font-size:clamp(15px,1.7vw,22px)} .tl .t{color:var(--mut);font-size:clamp(12px,1.25vw,16px);margin-top:.3em}
+.door{border:1px solid var(--line);border-radius:18px;padding:clamp(16px,2.2vw,30px);text-align:center;background:var(--card)}
+.door .k{font-size:clamp(17px,2.1vw,27px);font-weight:800}
+.quote{border-left:4px solid var(--red);padding:.9em 1.2em;background:rgba(227,93,111,.09);border-radius:0 14px 14px 0;font-size:clamp(16px,2vw,27px);font-weight:700;font-style:italic;margin-top:3.2vh}
+.pairflow{display:flex;align-items:center;gap:clamp(9px,1.4vw,18px);margin-top:4.4vh}
+.pairflow .card{flex:1}
+.plusn{flex:0 0 auto;width:clamp(44px,4.6vw,60px);height:clamp(44px,4.6vw,60px);border-radius:50%;background:linear-gradient(140deg,#f0c353,#d09a1e);color:#06121f;display:grid;place-items:center;font-weight:800;font-size:clamp(23px,2.6vw,34px);box-shadow:0 10px 24px rgba(226,181,60,.28)}
+.strip{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:.75em 1.1em;margin-top:2.4vh;font-size:clamp(13px,1.35vw,17px)}
+.hero{position:absolute;right:6.5vw;top:50%;transform:translateY(-50%);width:min(29vw,340px);opacity:.92;pointer-events:none}
+.neq{font-size:clamp(90px,17vw,230px);font-weight:800;line-height:1;color:rgba(120,160,220,.09);position:absolute;right:8vw;top:50%;transform:translateY(-50%)}
+</style>
+</head>
+<body>
+<div class="gridbg"></div><div class="glow"></div><div class="vig"></div>
+<div class="bar" id="progress"></div>
+<div class="deck" id="deck">
+
+<!-- 1 PORTADA -->
+<section class="slide">
+  <svg class="hero anim" style="--d:.5s" viewBox="0 0 200 200">
+    <rect x="28" y="24" width="98" height="122" rx="12" fill="rgba(79,150,230,.16)" stroke="#4f96e6" stroke-width="2"/>
+    <path d="M50 58h54M50 76h54M50 94h34" stroke="#4f96e6" stroke-width="3.4" stroke-linecap="round"/>
+    <circle cx="134" cy="122" r="42" fill="rgba(37,194,110,.15)" stroke="#25c26e" stroke-width="2"/>
+    <path d="M121 122l9 9 17-19" stroke="#25c26e" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </svg>
+  <div class="eyebrow anim" style="--d:.05s">Informática y Derecho · 2026</div>
+  <h1 class="anim" style="--d:.15s">La licencia de<br>software libre<br>como <span class="hi">contrato</span></h1>
+  <div class="lead anim" style="--d:.4s"><b class="wk">Artifex c. Hancom</b>, un caso real donde el "gratis" tuvo letra chica</div>
+  <div class="anim" style="--d:.6s;margin-top:3.6vh"><span class="small">Magdalena Rossello · 5° año Ing. en Informática</span></div>
+</section>
+
+<!-- 2 HECHOS -->
+<section class="slide">
+  <div class="eyebrow anim">Los hechos</div>
+  <h2 class="anim" style="--d:.1s">Dos empresas, un componente</h2>
+  <div class="flow">
+    <div class="node card pop" style="--d:.25s"><div class="ico dot" style="margin:0 auto 10px"><svg viewBox="0 0 24 24"><path d="M4 21V7l8-4 8 4v14"/><path d="M9 21v-6h6v6"/></svg></div><h3 style="justify-content:center">Artifex</h3><p>Desarrolla <b class="wk">Ghostscript</b> (PostScript/PDF). California</p></div>
+    <div class="arrow anim pop" style="--d:.45s">→</div>
+    <div class="node card pop" style="--d:.6s"><div class="ico db" style="margin:0 auto 10px"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg></div><h3 style="justify-content:center">Hancom</h3><p>Suite de oficina. Integró Ghostscript en su producto (2013). Corea del Sur</p></div>
+  </div>
+  <div class="lead anim" style="--d:.8s">Lo usó <span class="hr">sin liberar su código</span> y <span class="hr">sin pagar la licencia</span></div>
+</section>
+
+<!-- 3 DEMANDA -->
+<section class="slide">
+  <div class="eyebrow anim">La demanda · diciembre 2016</div>
+  <h2 class="anim" style="--d:.1s">En 2016, Artifex demanda por <span class="hi">dos vías</span></h2>
+  <div class="grid2">
+    <div class="card pop" style="--d:.3s"><h3><span class="ico dr"><svg viewBox="0 0 24 24"><path d="M12 2l2.5 5 5.5.8-4 3.9 1 5.5L12 20l-5 2.6 1-5.5-4-3.9 5.5-.8z"/></svg></span>Derecho de autor</h3><p>Infracción a la propiedad intelectual sobre Ghostscript</p></div>
+    <div class="card pop" style="--d:.5s"><h3><span class="ico db"><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/></svg></span>Contrato</h3><p>Incumplimiento de la licencia</p></div>
+  </div>
+  <div class="q anim" style="--d:.75s;margin-top:4.4vh">Una licencia libre <span class="wk">(que nadie firma)</span> <span class="hi">¿obliga como un contrato?</span></div>
+</section>
+
+<!-- 4 TESIS -->
+<section class="slide" style="text-align:left">
+  <div class="neq anim" style="--d:.6s">≠</div>
+  <div class="eyebrow anim">Tesis</div>
+  <h2 class="anim" style="--d:.15s">El software libre <span class="hr">no es</span> jurídicamente gratuito</h2>
+  <div class="lead anim" style="--d:.5s;max-width:62ch">La licencia es un <span class="hi">contrato</span> que obliga, y violarla activa una <span class="hi">doble responsabilidad</span>: derecho de autor <b class="wk">+</b> contrato</div>
+</section>
+
+<!-- 5 DOS RESOLUCIONES -->
+<section class="slide">
+  <div class="eyebrow anim">La columna del caso</div>
+  <h2 class="anim" style="--d:.1s">Dos resoluciones de la jueza Corley</h2>
+  <div class="tl">
+    <div class="step anim" style="--d:.2s"><span class="bu" style="border-color:var(--mut)"></span><div class="d wk">Dic. 2016</div><div class="t">Artifex <b class="wk">presenta la demanda</b></div></div>
+    <div class="step anim" style="--d:.35s"><span class="bu"></span><div class="d hi">Abril 2017</div><div class="t">La licencia libre es un <b class="wk">contrato exigible</b></div></div>
+    <div class="step anim" style="--d:.5s"><span class="bu" style="border-color:var(--blue)"></span><div class="d hb">Sept. 2017</div><div class="t">El daño = la <b class="wk">licencia no pagada</b></div></div>
+    <div class="step anim" style="--d:.65s"><span class="bu" style="border-color:var(--gold)"></span><div class="d hg">Dic. 2017</div><div class="t"><b class="wk">Acuerdo</b> · sin sentencia final</div></div>
+  </div>
+  <div class="lead anim" style="--d:.9s">Ninguna fue una condena, pero fijaron el <span class="hg">criterio</span></div>
+</section>
+
+<!-- 6 SOFTWARE ES OBRA -->
+<section class="slide">
+  <div class="eyebrow anim">Pieza 1 · para entender la 1ª resolución</div>
+  <h2 class="anim" style="--d:.1s">El software es una <span class="hi">obra</span></h2>
+  <div class="grid2" style="grid-template-columns:1.15fr 1fr;align-items:center">
+    <div class="anim" style="--d:.35s">
+      <p class="lead" style="margin-top:0">Protegido por <b class="wk">derecho de autor</b> como programa de computación, en su <b class="wk">fuente</b> y en su <b class="wk">objeto</b></p>
+      <div style="margin-top:2.8vh;display:flex;gap:10px;flex-wrap:wrap">
+        <span class="chip pop" style="--d:.55s"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e2b53c" stroke-width="2"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>Monopolio legal</span>
+        <span class="chip pop" style="--d:.7s"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#25c26e" stroke-width="2"><path d="M12 20l7-14 3 3-14 14-4 1 1-4z"/></svg>Nace con la creación</span>
+      </div>
+    </div>
+    <div class="card pop" style="--d:.6s;border-color:rgba(37,194,110,.4)"><h3><span class="ico dot"><svg viewBox="0 0 24 24"><path d="M8 6l-5 6 5 6M16 6l5 6-5 6"/></svg></span>Obra derivada</h3><p>Integrar o modificar el código exige la <b class="wk">autorización del titular</b>. Es lo que hizo Hancom</p></div>
+  </div>
+</section>
+
+<!-- 7 LICENCIA ES CONTRATO -->
+<section class="slide">
+  <div class="eyebrow anim">Pieza 2</div>
+  <h2 class="anim" style="--d:.1s">La licencia <span class="hi">es un contrato</span></h2>
+  <div class="flow" style="margin-top:3.4vh">
+    <div class="node card pop" style="--d:.3s"><h3 style="justify-content:center">Licenciante</h3><p>Titular. Conserva la propiedad</p></div>
+    <div class="node anim pop" style="--d:.5s"><div class="chip" style="border-color:var(--green);color:var(--green)">licencia = uso y goce</div><div class="arrow">→</div></div>
+    <div class="node card pop" style="--d:.7s"><h3 style="justify-content:center">Licenciatario</h3><p>Usa la obra dentro de límites</p></div>
+  </div>
+  <div class="strip anim" style="--d:.9s;border-left:4px solid var(--green)"><span class="small" style="display:block;margin-bottom:.4em;font-style:italic">CCyC art. 957: <b class="wk">"Contrato es el acto jurídico mediante el cual dos o más partes manifiestan su consentimiento para crear, regular, modificar, transferir o extinguir relaciones jurídicas patrimoniales."</b></span><b class="hi">Contrato = consentimiento.</b> Rige la <b class="wk">libertad de formas</b> (el "sí" se da con el solo uso, sin firma). Es, además, un contrato informático <b class="wk">atípico</b></div>
+</section>
+
+<!-- 8 ESPECTRO / GPL -->
+<section class="slide">
+  <div class="eyebrow anim">Pieza 3</div>
+  <h2 class="anim" style="--d:.1s">GPL, copyleft y el espectro de licencias</h2>
+  <div class="spectrum grow"></div>
+  <div class="marks anim" style="--d:.6s"><span>Permisivas<br><b>MIT · BSD · Apache</b></span><span>Copyleft débil<br><b>LGPL</b></span><span style="text-align:right">Copyleft fuerte<br><b class="hi">GPL · AGPL</b></span></div>
+  <div class="strip anim" style="--d:.85s"><b class="hi">Copyleft = el derecho de autor al revés:</b> lo usa para garantizar libertad. Si distribuís, liberás tu código. Y dura lo que el derecho de autor: <b class="wk">vida + 70 años</b></div>
+</section>
+
+<!-- 9 DOBLE LICENCIAMIENTO -->
+<section class="slide">
+  <div class="eyebrow anim">El modelo de Artifex y la defensa</div>
+  <h2 class="anim" style="--d:.1s">Dos puertas. Hancom no tomó ninguna</h2>
+  <div class="grid2" style="margin-top:2.8vh">
+    <div class="door pop" style="--d:.3s;border-color:rgba(37,194,110,.45)"><div class="k hi">Puerta A · AGPL</div><p class="small" style="margin-top:.5em">Gratis, pero liberás tu código</p></div>
+    <div class="door pop" style="--d:.5s;border-color:rgba(79,150,230,.45)"><div class="k hb">Puerta B · Comercial</div><p class="small" style="margin-top:.5em">Pagás, y mantenés tu código cerrado</p></div>
+  </div>
+  <div class="quote anim" style="--d:.75s">"No firmamos nada. Sin firma, no hay contrato."</div>
+</section>
+
+<!-- 10 RESOLUCION 1 -->
+<section class="slide">
+  <div class="badge dot pop">VEREDICTO 1</div>
+  <div class="eyebrow anim">Abril 2017 · rechazo del pedido de desestimación</div>
+  <h2 class="anim" style="--d:.1s">La licencia <span class="hi">es un contrato</span></h2>
+  <div class="small anim" style="--d:.25s;margin-top:1.4vh">Hancom pidió desestimar el reclamo contractual, con dos argumentos. La jueza rechazó los dos:</div>
+  <div class="grid2" style="margin-top:2vh">
+    <div class="card pop" style="--d:.35s"><h3><span class="ico dot"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></span>"Sin firma no hay contrato"</h3><p>El uso <b class="wk">es</b> la aceptación. El consentimiento se presta por el uso</p></div>
+    <div class="card pop" style="--d:.55s"><h3><span class="ico dot"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M7 8V6a5 5 0 0110 0v2"/></svg></span>"Ya lo absorbe el copyright"</h3><p>Tiene un <b class="wk">elemento adicional</b> (liberar la obra derivada) que el copyright no contempla → reclamos independientes</p></div>
+  </div>
+  <div class="strip anim" style="--d:.75s;background:#12233f"><b class="hi">Conclusión (dos caras):</b> es un contrato exigible aunque nadie lo firme, <b class="wk">y</b> ese reclamo es independiente del copyright: los dos conviven</div>
+</section>
+
+<!-- 11 DOBLE RESPONSABILIDAD -->
+<section class="slide">
+  <div class="eyebrow anim">La consecuencia</div>
+  <h2 class="anim" style="--d:.1s">Doble responsabilidad, un mismo hecho</h2>
+  <div class="pairflow">
+    <div class="card pop" style="--d:.3s;border-color:rgba(227,93,111,.4)"><h3><span class="ico dr"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M14.5 9.5a3 3 0 100 5"/></svg></span>Derecho de autor</h3><p>Infracción a la PI → <b class="wk">cese del uso</b> indebido</p></div>
+    <div class="plusn pop" style="--d:.6s">+</div>
+    <div class="card pop" style="--d:.5s;border-color:rgba(79,150,230,.4)"><h3><span class="ico db"><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/></svg></span>Contrato</h3><p>Incumplimiento → <b class="wk">indemnización</b> por daños</p></div>
+  </div>
+</section>
+
+<!-- 12 RESOLUCION 2 -->
+<section class="slide">
+  <div class="badge db pop">VEREDICTO 2</div>
+  <div class="eyebrow anim">Sept. 2017 · rechazo del fallo anticipado</div>
+  <h2 class="anim" style="--d:.1s">¿Cuánto vale incumplir?</h2>
+  <div class="card pop" style="--d:.4s;margin-top:3.6vh;border-color:rgba(79,150,230,.4);max-width:70ch">
+    <h3><span class="ico db"><svg viewBox="0 0 24 24"><path d="M12 3v18M5 7h14M6 7l-2 6a4 4 0 008 0zM18 7l-2 6a4 4 0 008 0z"/></svg></span>Cómo se mide el daño</h3>
+    <p style="font-size:clamp(16px,2.1vw,27px);color:var(--ink);font-weight:700">Por el valor de la <span class="hb">licencia comercial</span> que Hancom debería haber pagado</p>
+  </div>
+  <div class="lead anim" style="--d:.7s">El daño es, como mínimo, la licencia que no se abonó</div>
+</section>
+
+<!-- 13 SIN SENTENCIA -->
+<section class="slide">
+  <div class="eyebrow anim">Aclaración clave</div>
+  <h2 class="anim" style="--d:.1s">No hubo condena: hubo <span class="hg">acuerdo</span></h2>
+  <div class="grid2" style="margin-top:2.8vh">
+    <div class="card pop" style="--d:.3s"><h3 style="color:var(--red)">✗ Desestimación</h3><p>"No hay contrato", rechazado (abril)</p></div>
+    <div class="card pop" style="--d:.45s"><h3 style="color:var(--red)">✗ Fallo anticipado</h3><p>"No hay daño", rechazado (sept.)</p></div>
+  </div>
+  <div class="flow anim" style="--d:.7s;justify-content:center;margin-top:3.6vh"><span class="chip" style="background:linear-gradient(140deg,#f0c353,#d09a1e);border:none;color:#06121f;font-size:clamp(14px,1.7vw,21px);padding:.65em 1.3em;font-weight:700">Las partes acuerdan · el valor está en el criterio</span></div>
+</section>
+
+<!-- 14 DOMINIO PUBLICO -->
+<section class="slide">
+  <div class="eyebrow anim">Una proyección</div>
+  <h2 class="anim" style="--d:.1s">El copyleft vive y muere con el derecho de autor</h2>
+  <div class="tl">
+    <div class="step anim" style="--d:.3s"><span class="bu"></span><div class="d hi">Protección</div><div class="t">Monopolio legal · aquí vive el copyleft</div></div>
+    <div class="step anim" style="--d:.5s"><span class="bu" style="border-color:var(--gold)"></span><div class="d hg">Vence el plazo</div><div class="t">Vida del autor + 70 años</div></div>
+    <div class="step anim" style="--d:.7s"><span class="bu" style="border-color:var(--mut)"></span><div class="d" style="color:var(--mut)">Dominio público</div><div class="t">Sin derecho exclusivo · la licencia cae</div></div>
+  </div>
+</section>
+
+<!-- 15 ARGENTINA -->
+<section class="slide">
+  <div class="eyebrow anim">Dos jurisdicciones</div>
+  <h2 class="anim" style="--d:.1s">¿Y en Argentina? <span class="hi">Mismo resultado</span></h2>
+  <div class="grid2" style="margin-top:2.8vh">
+    <div class="card pop" style="--d:.3s"><h3><span class="ico dn"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6"/></svg></span>EE.UU.</h3><p>Copyright + contrato (California). Jurisdicción sobre Hancom por operar allí</p></div>
+    <div class="card pop" style="--d:.5s;border-color:rgba(37,194,110,.4)"><h3><span class="ico dot"><svg viewBox="0 0 24 24"><path d="M12 3l2.5 5 5.5.8-4 3.9 1 5.5L12 16l-5 2.6 1-5.5-4-3.9 5.5-.8z"/></svg></span>Argentina</h3><p><b class="wk">Software = obra</b> (Ley 11.723) + <b class="wk">licencia = contrato atípico</b> (CCyC art. 957). Consentimiento por el uso</p></div>
+  </div>
+  <div class="strip anim" style="--d:.72s"><b class="hi">Jurisdicción:</b> una empresa extranjera que opera en el país queda sujeta a nuestra justicia. Un conflicto así podría litigarse acá</div>
+</section>
+
+<!-- 16 CONCLUSION -->
+<section class="slide" style="text-align:center;align-items:center">
+  <div class="eyebrow anim">Conclusión</div>
+  <h2 class="anim" style="--d:.12s;max-width:24ch">El costo de un software libre <span class="hi">no es cero</span></h2>
+  <div class="lead anim" style="--d:.35s;text-align:center;max-width:60ch">La licencia es un contrato; su incumplimiento activa a la vez el derecho de autor y el contrato</div>
+  <div class="strip anim" style="--d:.6s;max-width:64ch;text-align:center"><b class="hb">Informática y derecho:</b> para un ingeniero, cada decisión técnica es también una decisión jurídica. Elegir una librería o aceptar una licencia con un click es asumir obligaciones</div>
+  <div class="q anim" style="--d:.85s;margin-top:4vh;max-width:22ch">¿Sabemos qué licencias integran lo que <span class="hi">producimos?</span></div>
+  <div class="anim" style="--d:1.05s;margin-top:3.4vh"><span class="chip">¡Gracias! · Artifex c. Hancom (2017)</span></div>
+</section>
+
+</div>
+<div class="nav" id="nav"></div>
+<div class="counter" id="counter">01 / 16</div>
+<div class="hint">← →  para navegar</div>
+<button id="fsbtn" title="Pantalla completa (tecla F)" style="position:fixed;top:2.4vh;right:2.4vw;z-index:30;width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--mut);cursor:pointer;font-size:16px;line-height:1;display:grid;place-items:center;backdrop-filter:blur(3px)">⛶</button>
+<script>
+const slides=[...document.querySelectorAll('.slide')];
+const nav=document.getElementById('nav');
+const progress=document.getElementById('progress');
+const counter=document.getElementById('counter');
+let i=0;
+slides.forEach((_,n)=>{const b=document.createElement('button');b.onclick=()=>go(n);nav.appendChild(b);});
+const dots=[...nav.children];
+function go(n){
+  i=Math.max(0,Math.min(slides.length-1,n));
+  slides.forEach((s,k)=>s.classList.toggle('active',k===i));
+  dots.forEach((d,k)=>d.classList.toggle('on',k===i));
+  progress.style.width=((i+1)/slides.length*100)+'%';
+   counter.textContent=String(i+1).padStart(2,'0')+' / '+String(slides.length).padStart(2,'0');
+}
+go(0);
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){go(i+1);}
+  else if(e.key==='ArrowLeft'||e.key==='PageUp'){go(i-1);}
+  else if(e.key==='Home'){go(0);}
+  else if(e.key==='End'){go(slides.length-1);}
+  else if(e.key==='f'||e.key==='F'){toggleFS();}
+});
+document.addEventListener('click',e=>{if(e.target.closest('.nav')||e.target.closest('#fsbtn'))return;go(i+1);});
+function toggleFS(){if(!document.fullscreenElement){document.documentElement.requestFullscreen();}else{document.exitFullscreen();}}
+document.getElementById('fsbtn').addEventListener('click',toggleFS);
+</script>
+</body>
+</html>
